@@ -14,7 +14,7 @@ single table. Think Telescope/Pulse, wearing Arkhè's admin chrome.
 ## Requirements
 
 - PHP 8.3+
-- `adhocrat-io/arkhe-main` ^3.1 (this package requires it and mounts onto it)
+- `adhocrat-io/arkhe-main` ^3.2 (this package requires it and mounts onto it — the navigation registry it branches onto landed in 3.2.0)
 - Livewire 4 + Flux 2 (already present in an Arkhè Main app)
 
 ## Installation
