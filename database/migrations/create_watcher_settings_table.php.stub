@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function getConnection(): ?string
+    {
+        return config('watcher.connection') ?: parent::getConnection();
+    }
+
+    public function up(): void
+    {
+        Schema::create('watcher_settings', function (Blueprint $table): void {
+            // Single-row table (id is always 1). Holds the runtime overrides
+            // edited from the dashboard's settings page, layered over the
+            // config file defaults.
+            $table->unsignedTinyInteger('id')->primary();
+            $table->longText('data');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('watcher_settings');
+    }
+};

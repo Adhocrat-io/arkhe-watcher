@@ -1,0 +1,75 @@
+{
+    "name": "adhocrat-io/arkhe-watcher",
+    "description": "In-app monitoring (requests, exceptions, queries, jobs, logs, mail, scheduled tasks) for Laravel, branched onto Arkhè Main with a Flux UI dashboard. A laraowl-style watcher with no separate application to run.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "flux",
+        "monitoring",
+        "observability",
+        "telescope",
+        "watcher",
+        "arkhe"
+    ],
+    "authors": [
+        {
+            "name": "Luc",
+            "email": "luc@adhocrat.io"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "adhocrat-io/arkhe-main": "^3.2",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "livewire/flux": "^2.1",
+        "livewire/livewire": "^4.0",
+        "spatie/laravel-package-tools": "^1.93"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Arkhe\\Watcher\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Arkhe\\Watcher\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "format": "vendor/bin/pint"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Arkhe\\Watcher\\ArkheWatcherServiceProvider"
+            ]
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../main",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
