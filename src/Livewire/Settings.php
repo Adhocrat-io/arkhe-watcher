@@ -35,9 +35,22 @@ class Settings extends Component
         $this->poll_interval = (string) (config('watcher.poll_interval') ?? '');
 
         $configured = (array) config('watcher.watchers', []);
-        foreach (EntryType::cases() as $type) {
+        foreach ($this->watcherTypes() as $type) {
             $this->watchers[$type->value] = (bool) ($configured[$type->value] ?? true);
         }
+    }
+
+    /**
+     * Collector entry types only (excludes derived ones like Issue).
+     *
+     * @return array<int, EntryType>
+     */
+    protected function watcherTypes(): array
+    {
+        return array_values(array_filter(
+            EntryType::cases(),
+            static fn (EntryType $type): bool => $type->isWatcher(),
+        ));
     }
 
     /**
@@ -72,7 +85,7 @@ class Settings extends Component
     public function render(): View
     {
         return view('arkhe-watcher::livewire.settings', [
-            'types' => EntryType::cases(),
+            'types' => $this->watcherTypes(),
         ])->layout((string) config('arkhe.admin.layout', config('arkhe.layout', 'arkhe::layouts.app')));
     }
 }

@@ -108,6 +108,49 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Query-health detectors (laraowl + cardinal style)
+    |--------------------------------------------------------------------------
+    |
+    | Run over each lifecycle's queries to surface `issue` entries:
+    | - `n_plus_one`  flags a query fingerprint executed `threshold`+ times in a
+    |                 single request (the classic N+1).
+    | - `missing_index` flags a slow query filtering on an unindexed column
+    |                 (best-effort, via schema introspection).
+    |
+    */
+    'detectors' => [
+        'n_plus_one' => [
+            'enabled'   => env('WATCHER_DETECT_NPLUSONE', true),
+            'threshold' => (int) env('WATCHER_NPLUSONE_THRESHOLD', 5),
+        ],
+        'missing_index' => [
+            'enabled' => env('WATCHER_DETECT_MISSING_INDEX', true),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI analysis (cardinal-style fix suggestions)
+    |--------------------------------------------------------------------------
+    |
+    | Opt-in. When enabled with an API key, the Issues page and
+    | `arkhe:watcher:analyze <uuid>` ask Claude for a root-cause diagnosis and a
+    | concrete fix (e.g. a ready-to-run migration for a missing index, or the
+    | eager-loading change for an N+1). Calls the Anthropic Messages API via
+    | Laravel's HTTP client — no extra package dependency. Defaults to the latest
+    | Claude model; override `model` to trade cost for capability.
+    |
+    */
+    'ai' => [
+        'enabled'    => env('WATCHER_AI_ENABLED', false),
+        'api_key'    => env('WATCHER_AI_API_KEY', env('ANTHROPIC_API_KEY')),
+        'model'      => env('WATCHER_AI_MODEL', 'claude-opus-4-8'),
+        'max_tokens' => (int) env('WATCHER_AI_MAX_TOKENS', 2000),
+        'timeout'    => (int) env('WATCHER_AI_TIMEOUT', 60),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Ignored request paths
     |--------------------------------------------------------------------------
     |
@@ -221,6 +264,7 @@ return [
         'schedule'   => \Arkhe\Watcher\Livewire\Schedule::class,
         'logs'       => \Arkhe\Watcher\Livewire\Logs::class,
         'mail'       => \Arkhe\Watcher\Livewire\Mail::class,
+        'issues'     => \Arkhe\Watcher\Livewire\Issues::class,
         'settings'   => \Arkhe\Watcher\Livewire\Settings::class,
     ],
 

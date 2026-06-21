@@ -29,4 +29,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   Main's shared "Réglages" section: master switch, per-collector toggles,
   retention, HTTP sampling and live-refresh interval. Overrides are stored in
   `watcher_settings` and merged over the config defaults at boot.
+- **Query health (cardinal-style)** — SQL fingerprinting/normalisation on every
+  query; an analyzer that derives **N+1** (repeated fingerprint in a lifecycle)
+  and **missing-index** (slow query on an unindexed column) `issue` entries; an
+  **Issues** dashboard page (grouped, kind filter); `arkhe:watcher:issues`
+  report command; and **opt-in AI fix suggestions** (`arkhe:watcher:analyze` +
+  an Issues-page action) that ask Claude (default `claude-opus-4-8`) for a
+  diagnosis and a concrete fix, via Laravel's HTTP client.
 - French and English translations.

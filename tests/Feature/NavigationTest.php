@@ -7,12 +7,12 @@ use Arkhe\Watcher\Tests\Stubs\User;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
-it('registers a dedicated Watcher section with all nine dashboard pages', function (): void {
+it('registers a dedicated Watcher section with all dashboard pages', function (): void {
     $section = collect(ArkheNav::all())->firstWhere('key', 'watcher');
 
     expect($section)->not->toBeNull()
-        ->and(collect($section->visibleItems(null))->pluck('key'))->toHaveCount(9)
-        ->and(collect($section->visibleItems(null))->pluck('key'))->toContain('overview', 'requests', 'mail');
+        ->and(collect($section->visibleItems(null))->pluck('key'))->toHaveCount(10)
+        ->and(collect($section->visibleItems(null))->pluck('key'))->toContain('overview', 'requests', 'issues', 'mail');
 });
 
 it('shows the Watcher menu to an Arkhè root and hides it from others', function (): void {

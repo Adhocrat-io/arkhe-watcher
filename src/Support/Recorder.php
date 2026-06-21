@@ -30,6 +30,23 @@ class Recorder
      */
     private bool $storing = false;
 
+    /**
+     * Callbacks run over the buffered batch just before it is written — they may
+     * mutate existing entries or return new ones to append (e.g. the issue
+     * analyzer deriving N+1 / missing-index findings from the query entries).
+     *
+     * @var array<int, callable(array<int, IncomingEntry>): (array<int, IncomingEntry>|null)>
+     */
+    private array $finalizers = [];
+
+    /**
+     * @param  callable(array<int, IncomingEntry>): (array<int, IncomingEntry>|null)  $finalizer
+     */
+    public function addFinalizer(callable $finalizer): void
+    {
+        $this->finalizers[] = $finalizer;
+    }
+
     public function batchId(): string
     {
         return $this->batchId ??= (string) Str::uuid();
@@ -60,6 +77,22 @@ class Recorder
         }
 
         $this->storing = true;
+
+        // Run analyzers over the batch (N+1, missing-index, …). Guarded by the
+        // re-entrancy flag above so any schema introspection they trigger is not
+        // itself recorded. Each may append derived `issue` entries.
+        foreach ($this->finalizers as $finalizer) {
+            try {
+                $extra = $finalizer($this->entries);
+                if (is_array($extra)) {
+                    foreach ($extra as $entry) {
+                        $this->entries[] = $entry;
+                    }
+                }
+            } catch (Throwable) {
+                // A misbehaving analyzer must never break the flush.
+            }
+        }
 
         $batchId = $this->batchId();
         $now = now()->toDateTimeString();

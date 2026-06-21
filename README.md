@@ -70,7 +70,7 @@ in), the menu appears automatically.
 |------------|---------------------------------------------------------------------|-----------------------|
 | Requests   | method, URI, route, status, duration, memory, user, slow flag       | `WATCHER_REQUESTS`    |
 | Exceptions | class, message, file/line, trimmed stack trace, grouped by fingerprint | `WATCHER_EXCEPTIONS` |
-| Queries    | SQL, bindings, time, connection, slow flag, N+1-friendly grouping   | `WATCHER_QUERIES`     |
+| Queries    | SQL, **normalised fingerprint**, bindings, time, connection, slow flag | `WATCHER_QUERIES`     |
 | Jobs       | name, queue, connection, status, attempts, duration, error          | `WATCHER_JOBS`        |
 | Commands   | command, arguments, exit code, duration                             | `WATCHER_COMMANDS`    |
 | Schedule   | scheduled task runs — finished / failed / skipped, output, cron     | `WATCHER_SCHEDULE`    |
@@ -83,9 +83,31 @@ in), the menu appears automatically.
 
 `Overview` (headline counts + recent exceptions + slowest requests),
 `Requests`, `Exceptions` (grouped, with occurrence counts), `Queries`
-(slow-only filter), `Jobs` (failed-only filter), `Commands`, `Scheduled tasks`,
-`Logs` (level filter) and `Mail`. Every page has a time-range filter
-(1h / 24h / 7d / 30d / all), free-text search, a detail flyout and live polling.
+(slow-only filter), **`Issues`** (query health — see below), `Jobs`
+(failed-only filter), `Commands`, `Scheduled tasks`, `Logs` (level filter) and
+`Mail`. Every page has a time-range filter (1h / 24h / 7d / 30d / all),
+free-text search, a detail flyout and live polling.
+
+### Query health — N+1, missing indexes & AI fixes
+
+Reproducing the heart of [`wilfridterry/cardinal`](https://github.com/wilfridterry/cardinal),
+the **Issues** page surfaces database problems the analyzer derives from each
+request's queries:
+
+- **N+1 detection** — every query is normalised to a literal-free *fingerprint*
+  (`where id = ?`); a fingerprint that fires more than `WATCHER_NPLUSONE_THRESHOLD`
+  times in one lifecycle is flagged as an N+1, with the offending queries marked.
+- **Missing-index detection** — a slow query filtering on an unindexed column is
+  flagged (best-effort, via schema introspection), naming the `table.column`.
+- **AI fix suggestions** *(opt-in)* — on the Issues detail flyout (and via
+  `php artisan arkhe:watcher:analyze <uuid>`), the watcher asks Claude for a
+  root-cause diagnosis and a concrete fix: a ready-to-run Laravel migration for a
+  missing index, or the eager-loading change for an N+1. Enable with
+  `WATCHER_AI_ENABLED=true` and an API key; it calls the Anthropic Messages API
+  through Laravel's HTTP client (no extra package dependency), defaulting to
+  `claude-opus-4-8`.
+
+`php artisan arkhe:watcher:issues` prints the same report on the CLI.
 
 ### Settings page
 
@@ -118,6 +140,8 @@ and never records its own dashboard reads.
 'slow'           => ['request' => 1000, 'query' => 100, 'job' => 5000], // ms
 'poll_interval'  => env('WATCHER_POLL_INTERVAL', '10s'),
 'connection'     => env('WATCHER_DB_CONNECTION'), // keep monitoring off your primary DB
+'detectors'      => ['n_plus_one' => ['enabled' => true, 'threshold' => 5], 'missing_index' => ['enabled' => true]],
+'ai'             => ['enabled' => false, 'model' => 'claude-opus-4-8', 'api_key' => env('WATCHER_AI_API_KEY', env('ANTHROPIC_API_KEY'))],
 ```
 
 Point `connection` at a separate database to isolate monitoring writes. Lower
@@ -131,6 +155,8 @@ php artisan arkhe:watcher:install   # publish, migrate, wire the menu, grant acc
 php artisan arkhe:watcher:prune     # delete entries past retention (scheduled daily)
 php artisan arkhe:watcher:prune --hours=6
 php artisan arkhe:watcher:clear     # truncate everything (--force to skip the prompt)
+php artisan arkhe:watcher:issues    # report N+1 / missing-index issues (--kind=, --hours=)
+php artisan arkhe:watcher:analyze <uuid>  # AI diagnosis + fix for an issue (needs watcher.ai)
 ```
 
 The daily prune is scheduled automatically (`watcher.prune.schedule`, default

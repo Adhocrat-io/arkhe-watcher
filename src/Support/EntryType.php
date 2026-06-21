@@ -21,6 +21,7 @@ enum EntryType: string
     case Mail = 'mail';
     case Cache = 'cache';
     case Http = 'http';
+    case Issue = 'issue';
 
     /**
      * Flux icon name used in the sidebar and page headings for this type.
@@ -38,6 +39,16 @@ enum EntryType: string
             self::Mail      => 'envelope',
             self::Cache     => 'bolt',
             self::Http      => 'arrow-top-right-on-square',
+            self::Issue     => 'exclamation-triangle',
         };
+    }
+
+    /**
+     * Whether this type is produced by a toggleable collector (Issue is
+     * derived by the analyzer from query entries, not a collector).
+     */
+    public function isWatcher(): bool
+    {
+        return $this !== self::Issue;
     }
 }

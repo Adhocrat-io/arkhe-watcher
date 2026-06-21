@@ -32,6 +32,8 @@ class QueryWatcher extends Watcher
         Watch::record(IncomingEntry::make(EntryType::Query, [
             'connection' => $event->connectionName,
             'sql'        => $this->trim($event->sql, 3000),
+            'normalized' => $this->trim(\Arkhe\Watcher\Support\SqlFingerprint::normalize($event->sql), 3000),
+            'fingerprint' => \Arkhe\Watcher\Support\SqlFingerprint::hash($event->sql),
             'bindings'   => $this->scrub($event->bindings),
             'time'       => $time,
             'slow'       => $time >= $slowThreshold,

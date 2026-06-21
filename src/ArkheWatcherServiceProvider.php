@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Arkhe\Watcher;
 
 use Arkhe\Main\Support\ArkheNav;
+use Arkhe\Watcher\Commands\AnalyzeCommand;
 use Arkhe\Watcher\Commands\ClearCommand;
 use Arkhe\Watcher\Commands\InstallCommand;
+use Arkhe\Watcher\Commands\IssuesCommand;
 use Arkhe\Watcher\Commands\PruneCommand;
 use Arkhe\Watcher\Http\Middleware\EnsureUserCanWatch;
 use Arkhe\Watcher\Livewire\Commands;
 use Arkhe\Watcher\Livewire\Exceptions;
+use Arkhe\Watcher\Livewire\Issues;
 use Arkhe\Watcher\Livewire\Jobs;
 use Arkhe\Watcher\Livewire\Logs;
 use Arkhe\Watcher\Livewire\Mail;
@@ -19,6 +22,7 @@ use Arkhe\Watcher\Livewire\Queries;
 use Arkhe\Watcher\Livewire\Requests;
 use Arkhe\Watcher\Livewire\Schedule;
 use Arkhe\Watcher\Livewire\Settings as SettingsPage;
+use Arkhe\Watcher\Support\IssueDetector;
 use Arkhe\Watcher\Support\Recorder;
 use Arkhe\Watcher\Support\Settings;
 use Arkhe\Watcher\Watchers\CacheWatcher;
@@ -80,6 +84,7 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
         'schedule'   => Schedule::class,
         'logs'       => Logs::class,
         'mail'       => Mail::class,
+        'issues'     => Issues::class,
         'settings'   => SettingsPage::class,
     ];
 
@@ -95,7 +100,9 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
             ->hasMigration('create_watcher_settings_table')
             ->hasCommand(InstallCommand::class)
             ->hasCommand(PruneCommand::class)
-            ->hasCommand(ClearCommand::class);
+            ->hasCommand(ClearCommand::class)
+            ->hasCommand(IssuesCommand::class)
+            ->hasCommand(AnalyzeCommand::class);
     }
 
     public function packageRegistered(): void
@@ -120,6 +127,7 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
 
         if (Watch::isEnabled()) {
             $this->registerWatchers();
+            $this->registerDetectors();
             $this->registerFlushPoints();
         }
 
@@ -165,6 +173,7 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
             ['requests',   'globe-alt',                  'requests'],
             ['exceptions', 'bug-ant',                    'exceptions'],
             ['queries',    'circle-stack',               'queries'],
+            ['issues',     'exclamation-triangle',       'issues'],
             ['jobs',       'queue-list',                 'jobs'],
             ['commands',   'command-line',               'commands'],
             ['schedule',   'clock',                      'schedule'],
@@ -193,6 +202,24 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
             active: 'arkhe.watcher.settings',
             priority: 50,
         );
+    }
+
+    /**
+     * Register the query-health analyzer as a recorder finalizer, so each
+     * lifecycle's queries are scanned for N+1 and missing-index issues just
+     * before the batch is written. Only meaningful when the query watcher and at
+     * least one detector are on.
+     */
+    private function registerDetectors(): void
+    {
+        $nPlusOne = (bool) config('watcher.detectors.n_plus_one.enabled', true);
+        $missingIndex = (bool) config('watcher.detectors.missing_index.enabled', true);
+
+        if (! Watch::watches(\Arkhe\Watcher\Support\EntryType::Query) || (! $nPlusOne && ! $missingIndex)) {
+            return;
+        }
+
+        $this->app->make(Recorder::class)->addFinalizer($this->app->make(IssueDetector::class));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Arkhe\Watcher\Livewire\Commands;
 use Arkhe\Watcher\Livewire\Exceptions;
+use Arkhe\Watcher\Livewire\Issues;
 use Arkhe\Watcher\Livewire\Jobs;
 use Arkhe\Watcher\Livewire\Logs;
 use Arkhe\Watcher\Livewire\Mail;
@@ -32,6 +33,7 @@ Route::middleware($middleware)
         Route::get('/requests',   $component('requests', Requests::class))->name('requests');
         Route::get('/exceptions', $component('exceptions', Exceptions::class))->name('exceptions');
         Route::get('/queries',    $component('queries', Queries::class))->name('queries');
+        Route::get('/issues',     $component('issues', Issues::class))->name('issues');
         Route::get('/jobs',       $component('jobs', Jobs::class))->name('jobs');
         Route::get('/commands',   $component('commands', Commands::class))->name('commands');
         Route::get('/schedule',   $component('schedule', Schedule::class))->name('schedule');
