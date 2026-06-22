@@ -1,4 +1,62 @@
-{{-- Generic entry detail flyout. Expects $entry (WatcherEntry|null) in scope. --}}
+{{--
+    Generic entry detail flyout. Expects $entry (WatcherEntry|null) in scope.
+
+    Includes a "Copy as markdown" button that serializes the whole entry
+    (metadata + every content field, including stack traces formatted as code
+    fences) to the clipboard — designed so the user can paste a complete
+    problem report into an external AI for analysis / fix suggestions.
+--}}
+@php
+    $watcherMarkdownLines = collect([
+        '# '.__('arkhe-watcher::watcher.detail.title'),
+        '',
+        '- **'.__('Type').'**: `'.$entry?->type.'`',
+        '- **'.__('Created at').'**: `'.$entry?->created_at?->format('Y-m-d H:i:s').'`',
+        '- **UUID**: `'.$entry?->uuid.'`',
+        '',
+    ]);
+
+    if ($entry !== null) {
+        foreach ((array) $entry->content as $watcherKey => $watcherValue) {
+            $watcherLabel = \Illuminate\Support\Str::headline((string) $watcherKey);
+            $watcherMarkdownLines->push('## '.$watcherLabel);
+
+            if (is_array($watcherValue) && $watcherKey === 'trace') {
+                $watcherMarkdownLines->push('```text');
+                foreach ($watcherValue as $watcherFrame) {
+                    if (is_array($watcherFrame)) {
+                        $watcherFrameLine = ($watcherFrame['file'] ?? '?').':'.($watcherFrame['line'] ?? '?');
+                        if (! empty($watcherFrame['function'])) {
+                            $watcherFrameLine .= ' — '.($watcherFrame['class'] ?? '').($watcherFrame['type'] ?? '').$watcherFrame['function'].'()';
+                        }
+                        $watcherMarkdownLines->push($watcherFrameLine);
+                    } else {
+                        $watcherMarkdownLines->push((string) $watcherFrame);
+                    }
+                }
+                $watcherMarkdownLines->push('```');
+            } elseif (is_array($watcherValue)) {
+                $watcherMarkdownLines->push('```json');
+                $watcherMarkdownLines->push(json_encode($watcherValue, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                $watcherMarkdownLines->push('```');
+            } elseif (is_bool($watcherValue)) {
+                $watcherMarkdownLines->push('`'.($watcherValue ? 'true' : 'false').'`');
+            } elseif ($watcherValue === null || $watcherValue === '') {
+                $watcherMarkdownLines->push('_—_');
+            } elseif (\Illuminate\Support\Str::contains((string) $watcherValue, ["\n", '<', '{', '['])) {
+                $watcherMarkdownLines->push('```');
+                $watcherMarkdownLines->push((string) $watcherValue);
+                $watcherMarkdownLines->push('```');
+            } else {
+                $watcherMarkdownLines->push('`'.$watcherValue.'`');
+            }
+            $watcherMarkdownLines->push('');
+        }
+    }
+
+    $watcherMarkdownPayload = $watcherMarkdownLines->implode("\n");
+@endphp
+
 <flux:modal
     wire:model="showDetailModal"
     name="watcher-detail"
@@ -8,12 +66,49 @@
 >
     @if($entry)
         <div class="space-y-4">
-            <div class="flex items-center gap-2">
-                <flux:icon
-                    :name="\Arkhe\Watcher\Support\EntryType::from($entry->type)->icon()"
-                    class="size-5 text-zinc-400"
-                />
-                <flux:heading size="lg">{{ __('arkhe-watcher::watcher.detail.title') }}</flux:heading>
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <flux:icon
+                        :name="\Arkhe\Watcher\Support\EntryType::from($entry->type)->icon()"
+                        class="size-5 text-zinc-400"
+                    />
+                    <flux:heading size="lg">{{ __('arkhe-watcher::watcher.detail.title') }}</flux:heading>
+                </div>
+
+                <div
+                    x-data="{
+                        payload: @js($watcherMarkdownPayload),
+                        copied: false,
+                        copy() {
+                            if (! navigator.clipboard) {
+                                const ta = document.createElement('textarea');
+                                ta.value = this.payload;
+                                document.body.appendChild(ta);
+                                ta.select();
+                                document.execCommand('copy');
+                                document.body.removeChild(ta);
+                                this.copied = true;
+                                setTimeout(() => this.copied = false, 2000);
+                                return;
+                            }
+                            navigator.clipboard.writeText(this.payload).then(() => {
+                                this.copied = true;
+                                setTimeout(() => this.copied = false, 2000);
+                            });
+                        }
+                    }"
+                >
+                    <flux:button
+                        size="xs"
+                        variant="ghost"
+                        icon="clipboard-document"
+                        @click="copy()"
+                        x-bind:title="copied ? '{{ __('arkhe-watcher::watcher.detail.copy_done') }}' : '{{ __('arkhe-watcher::watcher.detail.copy_hint') }}'"
+                    >
+                        <span x-show="! copied">{{ __('arkhe-watcher::watcher.detail.copy') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('arkhe-watcher::watcher.detail.copy_done') }}</span>
+                    </flux:button>
+                </div>
             </div>
 
             <flux:text class="text-zinc-500">

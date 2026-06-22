@@ -46,6 +46,23 @@ final class IssueDetector
     }
 
     /**
+     * Glob match (Str::is) sur un texte contre une liste de patterns. Retourne
+     * true dès le premier match.
+     *
+     * @param  list<string>  $patterns
+     */
+    private function matchesAny(string $value, array $patterns): bool
+    {
+        foreach ($patterns as $pattern) {
+            if (\Illuminate\Support\Str::is($pattern, $value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param  array<int, IncomingEntry>  $queries
      * @return array<int, IncomingEntry>
      */
@@ -56,6 +73,9 @@ final class IssueDetector
         }
 
         $threshold = (int) config('watcher.detectors.n_plus_one.threshold', 5);
+
+        /** @var list<string> $ignorePatterns */
+        $ignorePatterns = (array) config('watcher.detectors.n_plus_one.ignore_patterns', []);
 
         /** @var array<string, array<int, IncomingEntry>> $groups */
         $groups = [];
@@ -70,6 +90,16 @@ final class IssueDetector
 
         foreach ($groups as $fingerprint => $group) {
             if (count($group) < $threshold) {
+                continue;
+            }
+
+            // Skip les fingerprints qui matchent un pattern d'ignore — typiquement
+            // l'infra Laravel (cache, sessions, jobs) et les caches Spatie
+            // Permission (permissions, roles, model_has_*). Ces "N+1" sont du
+            // bruit (comportements normaux du framework), pas de vrais bugs
+            // applicatifs.
+            $sampleSql = (string) ($group[0]->content['normalized'] ?? $group[0]->content['sql'] ?? $fingerprint);
+            if ($this->matchesAny($fingerprint, $ignorePatterns) || $this->matchesAny($sampleSql, $ignorePatterns)) {
                 continue;
             }
 

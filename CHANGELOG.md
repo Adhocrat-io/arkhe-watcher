@@ -8,6 +8,19 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- N+1 detector: `detectors.n_plus_one.ignore_patterns` configuration. Glob
+  fingerprints (e.g. `*from \`cache\`*`) listed here are skipped even above the
+  threshold — defaults include Laravel infrastructure (cache database driver,
+  sessions, jobs) and Spatie Permission caches (`permissions`, `roles`,
+  `model_has_*`), which produce noise N+1s, not real applicative bugs.
+- Detail flyout (`partials/detail.blade.php`): new « Copy as markdown »
+  button. Serializes the whole entry (metadata + every content field, with
+  stack traces formatted as code fences) to the clipboard via
+  `navigator.clipboard` — designed so the user can paste a complete problem
+  report into an external AI for analysis / fix suggestions.
+
+### Added (initial release)
+
 - Initial release. In-app monitoring branched onto Arkhè Main, reproducing the
   core of laraowl without a separate application.
 - Watchers: requests, exceptions (grouped by fingerprint), database queries

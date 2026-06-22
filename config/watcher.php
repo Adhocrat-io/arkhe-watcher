@@ -122,6 +122,30 @@ return [
         'n_plus_one' => [
             'enabled'   => env('WATCHER_DETECT_NPLUSONE', true),
             'threshold' => (int) env('WATCHER_NPLUSONE_THRESHOLD', 5),
+
+            /*
+             * Fingerprints / SQL normalisés à ignorer même au-dessus du
+             * threshold. Glob `Str::is` (wildcards `*`). Couvre par défaut
+             * l'infra Laravel (cache database driver, sessions, jobs) et les
+             * caches Spatie Permission (permissions, roles, model_has_*) :
+             * ces N+1 sont du bruit, pas des bugs applicatifs.
+             */
+            'ignore_patterns' => [
+                '*from `cache`*',
+                '*into `cache`*',
+                '*from `cache_locks`*',
+                '*into `cache_locks`*',
+                '*from `sessions`*',
+                '*into `sessions`*',
+                '*from `jobs`*',
+                '*into `jobs`*',
+                '*from `job_batches`*',
+                '*from `permissions`*',
+                '*from `roles`*',
+                '*from `model_has_permissions`*',
+                '*from `model_has_roles`*',
+                '*from `role_has_permissions`*',
+            ],
         ],
         'missing_index' => [
             'enabled' => env('WATCHER_DETECT_MISSING_INDEX', true),

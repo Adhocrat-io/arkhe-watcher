@@ -67,7 +67,10 @@ return [
     ],
 
     'detail' => [
-        'title' => 'Entry detail',
+        'title'     => 'Entry detail',
+        'copy'      => 'Copy as markdown',
+        'copy_done' => 'Copied!',
+        'copy_hint' => 'Copy the entry as markdown (for pasting into an external AI).',
     ],
 
     'settings' => [
