@@ -37,7 +37,7 @@
 
         <flux:table.rows>
             @forelse($entries as $entry)
-                <flux:table.row :key="$entry->uuid" class="cursor-pointer" wire:click="showDetail('{{ $entry->uuid }}')">
+                <flux:table.row :key="$entry->uuid" class="cursor-pointer" wire:click="navigateToEntry('{{ $entry->uuid }}')">
                     <flux:table.cell class="whitespace-nowrap text-zinc-500">{{ $entry->created_at?->diffForHumans() }}</flux:table.cell>
                     <flux:table.cell>
                         <flux:badge size="sm" color="zinc">{{ $entry->data('method') }}</flux:badge>
@@ -60,7 +60,7 @@
                         @endif
                     </flux:table.cell>
                     <flux:table.cell align="end">
-                        <flux:button size="sm" variant="ghost" icon="eye" wire:click.stop="showDetail('{{ $entry->uuid }}')" />
+                        <flux:button size="sm" variant="ghost" icon="eye" :href="route('arkhe.watcher.entry.show', ['uuid' => $entry->uuid])" wire:navigate />
                     </flux:table.cell>
                 </flux:table.row>
             @empty
@@ -73,5 +73,4 @@
         </flux:table.rows>
     </flux:table>
 
-    @include('arkhe-watcher::partials.detail')
 </div>

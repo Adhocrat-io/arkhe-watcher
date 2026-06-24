@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Arkhe\Watcher\Livewire\Commands;
+use Arkhe\Watcher\Livewire\EntryDetail;
 use Arkhe\Watcher\Livewire\Exceptions;
 use Arkhe\Watcher\Livewire\Issues;
 use Arkhe\Watcher\Livewire\Jobs;
@@ -39,6 +40,11 @@ Route::middleware($middleware)
         Route::get('/schedule',   $component('schedule', Schedule::class))->name('schedule');
         Route::get('/logs',       $component('logs', Logs::class))->name('logs');
         Route::get('/mail',       $component('mail', Mail::class))->name('mail');
+
+        // Page détail dédiée : remplace l'ancienne modale Flux qui souffrait
+        // d'un bug de re-render (le portail Web Component préservait le
+        // contenu de la 1re entry vue, quel que soit le morph Livewire).
+        Route::get('/entries/{uuid}', $component('entry', EntryDetail::class))->name('entry.show');
 
         // Settings change monitoring behaviour — gate behind Arkhè's root area
         // (manage-roles) on top of the dashboard middleware.

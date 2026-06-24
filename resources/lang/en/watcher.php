@@ -74,6 +74,7 @@ return [
 
     'detail' => [
         'title'          => 'Entry detail',
+        'back'           => 'Back to list',
         'copy'           => 'Copy as markdown',
         'copy_done'      => 'Copied!',
         'copy_hint'      => 'Copy the entry as markdown (for pasting into an external AI).',

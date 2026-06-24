@@ -74,6 +74,7 @@ return [
 
     'detail' => [
         'title'          => 'Détail de l’entrée',
+        'back'           => 'Retour à la liste',
         'copy'           => 'Copier en markdown',
         'copy_done'      => 'Copié !',
         'copy_hint'      => 'Copier le détail au format markdown (pour le coller dans une IA).',

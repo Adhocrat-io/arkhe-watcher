@@ -27,7 +27,7 @@
         <flux:table.rows>
             @forelse($entries as $entry)
                 @php($level = (string) $entry->data('level'))
-                <flux:table.row :key="$entry->uuid" class="cursor-pointer" wire:click="showDetail('{{ $entry->uuid }}')">
+                <flux:table.row :key="$entry->uuid" class="cursor-pointer" wire:click="navigateToEntry('{{ $entry->uuid }}')">
                     <flux:table.cell class="whitespace-nowrap text-zinc-500">{{ $entry->created_at?->diffForHumans() }}</flux:table.cell>
                     <flux:table.cell>
                         <flux:badge size="sm" :color="in_array($level, ['emergency','alert','critical','error']) ? 'red' : (in_array($level, ['warning','notice']) ? 'amber' : 'zinc')">{{ $level }}</flux:badge>
@@ -44,5 +44,4 @@
         </flux:table.rows>
     </flux:table>
 
-    @include('arkhe-watcher::partials.detail')
 </div>

@@ -6,6 +6,33 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- **Detail flyout removed in favor of a dedicated detail page**
+  (`/administration/watcher/entries/{uuid}`, route name
+  `arkhe.watcher.entry.show`). Clicking a row or its eye button on any
+  listing now `wire:navigate`s to that page. Rationale: `<flux:modal>`
+  is implemented as a Web Component whose internal DOM is preserved
+  across Livewire morphs — once a user had opened a detail on entry A,
+  clicking entry B in the table updated `selectedUuid` server-side but
+  the visible content of the modal stayed on A. A dedicated page sidesteps
+  the issue, gives shareable URLs, native scroll for stack traces and
+  query profiles, and a back button per entry type. The `Issues` page
+  keeps its own flyout for the AI analysis side panel.
+
+### Added
+
+- `Arkhe\Watcher\Livewire\EntryDetail` Livewire component + view, route
+  `arkhe.watcher.entry.show`, configured via `watcher.components.entry`.
+- `Arkhe\Watcher\Support\EntryMarkdown::forEntry()` extracted so the
+  detail page renders the markdown payload at template time (no RPC
+  trickery needed).
+
+### Removed
+
+- `resources/views/partials/detail.blade.php` (modal partial — replaced
+  by the dedicated page).
+
 ### Added
 
 - `RequestWatcher` now timestamps three lifecycle markers on every HTTP

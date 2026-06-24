@@ -290,6 +290,7 @@ return [
         'mail'       => \Arkhe\Watcher\Livewire\Mail::class,
         'issues'     => \Arkhe\Watcher\Livewire\Issues::class,
         'settings'   => \Arkhe\Watcher\Livewire\Settings::class,
+        'entry'      => \Arkhe\Watcher\Livewire\EntryDetail::class,
     ],
 
 ];

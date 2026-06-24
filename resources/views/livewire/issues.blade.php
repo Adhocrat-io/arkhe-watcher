@@ -30,7 +30,7 @@
                 @php($entry = $entries[$group->last_id] ?? null)
                 @continue($entry === null)
                 @php($kindValue = (string) $entry->data('kind'))
-                <flux:table.row :key="$group->last_id" class="cursor-pointer" wire:click="showDetail('{{ $entry->uuid }}')">
+                <flux:table.row :key="$group->last_id" class="cursor-pointer" wire:click="navigateToEntry('{{ $entry->uuid }}')">
                     <flux:table.cell>
                         <flux:badge size="sm" :color="$kindValue === 'n_plus_one' ? 'red' : 'amber'">
                             {{ __('arkhe-watcher::watcher.issues.kinds.'.$kindValue) }}

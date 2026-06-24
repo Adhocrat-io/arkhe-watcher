@@ -21,7 +21,7 @@
             @forelse($groups as $group)
                 @php($entry = $entries[$group->last_id] ?? null)
                 @continue($entry === null)
-                <flux:table.row :key="$group->last_id" class="cursor-pointer" wire:click="showDetail('{{ $entry->uuid }}')">
+                <flux:table.row :key="$group->last_id" class="cursor-pointer" wire:click="navigateToEntry('{{ $entry->uuid }}')">
                     <flux:table.cell variant="strong" class="font-mono text-xs">
                         {{ class_basename($entry->data('class')) }}
                         <div class="text-zinc-400">{{ \Illuminate\Support\Str::after(dirname((string) $entry->data('file')), base_path().DIRECTORY_SEPARATOR) }}:{{ $entry->data('line') }}</div>
@@ -44,5 +44,4 @@
         </flux:table.rows>
     </flux:table>
 
-    @include('arkhe-watcher::partials.detail')
 </div>

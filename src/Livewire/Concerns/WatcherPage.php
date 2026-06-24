@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Arkhe\Watcher\Livewire\Concerns;
 
 use Arkhe\Watcher\Models\WatcherEntry;
-use Arkhe\Watcher\Support\EntryMarkdown;
 use Arkhe\Watcher\Support\EntryType;
 use Arkhe\Watcher\Watch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -17,8 +16,9 @@ use Livewire\WithPagination;
 
 /**
  * Shared behaviour for every list page: a time-range filter, a free-text
- * search, pagination, a detail flyout, layout resolution and — crucially —
- * read wrapping so the dashboard's own queries are never recorded as entries.
+ * search, pagination, navigation toward the dedicated entry detail page,
+ * layout resolution and — crucially — read wrapping so the dashboard's own
+ * queries are never recorded as entries.
  */
 abstract class WatcherPage extends Component
 {
@@ -28,11 +28,38 @@ abstract class WatcherPage extends Component
     #[Url(as: 'q', history: true)]
     public string $search = '';
 
-    /** UUID of the entry shown in the detail flyout, if any. */
+    /**
+     * Legacy : utilisés par {@see \Arkhe\Watcher\Livewire\Issues} qui garde
+     * son propre flyout pour l'analyse IA. Les autres listings ont migré
+     * vers la page détail dédiée ({@see \Arkhe\Watcher\Livewire\EntryDetail})
+     * et n'utilisent plus ces propriétés.
+     */
     public ?string $selectedUuid = null;
 
-    /** Drives the detail flyout's open state. */
     public bool $showDetailModal = false;
+
+    public function showDetail(string $uuid): void
+    {
+        $this->selectedUuid = $uuid;
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetail(): void
+    {
+        $this->selectedUuid = null;
+        $this->showDetailModal = false;
+    }
+
+    protected function selectedEntry(): ?WatcherEntry
+    {
+        if ($this->selectedUuid === null) {
+            return null;
+        }
+
+        return Watch::withoutRecording(
+            fn (): ?WatcherEntry => WatcherEntry::query()->where('uuid', $this->selectedUuid)->first()
+        );
+    }
 
     /**
      * The entry type this page lists.
@@ -45,14 +72,13 @@ abstract class WatcherPage extends Component
     abstract protected function view(): string;
 
     /**
-     * Default page render: a paginated, period-scoped list plus the detail
-     * flyout. Pages with extra data (Overview, Exceptions) override this.
+     * Default page render: a paginated, period-scoped list. Pages with
+     * extra data (Overview, Exceptions) override this.
      */
     public function render(): View
     {
         return view($this->view(), [
             'entries' => $this->paginateEntries($this->baseQuery()),
-            'entry'   => $this->selectedEntry(),
         ])->layout($this->layout());
     }
 
@@ -98,41 +124,15 @@ abstract class WatcherPage extends Component
         );
     }
 
-    public function showDetail(string $uuid): void
-    {
-        $this->selectedUuid = $uuid;
-        $this->showDetailModal = true;
-    }
-
     /**
-     * Renvoie le markdown de l'entry actuellement sélectionnée. Appelé via
-     * `$wire.currentEntryMarkdown()` côté front au moment du clic sur le
-     * bouton « Copier en markdown ». On ne pré-rend pas le payload dans le
-     * DOM parce que `<flux:modal>` agit comme un portail Flux que le morph
-     * Livewire ne met pas à jour à chaque changement d'entry — il faut
-     * tirer la valeur fraîche depuis le server.
+     * Wire navigate vers la page détail dédiée — déclenché par `wire:click`
+     * sur chaque row du tableau. Préféré à un `<a wire:navigate>` sur le
+     * `<flux:table.row>` qui n'accepte pas d'attribut href natif. Type de
+     * retour `void` plutôt que `Redirector` parce que Livewire 4
+     * déclenche la navigation côté front via un event, pas via le return.
      */
-    public function currentEntryMarkdown(): string
+    public function navigateToEntry(string $uuid): void
     {
-        return Watch::withoutRecording(
-            fn (): string => EntryMarkdown::forEntry($this->selectedEntry())
-        );
-    }
-
-    public function closeDetail(): void
-    {
-        $this->selectedUuid = null;
-        $this->showDetailModal = false;
-    }
-
-    protected function selectedEntry(): ?WatcherEntry
-    {
-        if ($this->selectedUuid === null) {
-            return null;
-        }
-
-        return Watch::withoutRecording(
-            fn (): ?WatcherEntry => WatcherEntry::query()->where('uuid', $this->selectedUuid)->first()
-        );
+        $this->redirectRoute('arkhe.watcher.entry.show', ['uuid' => $uuid], navigate: true);
     }
 }
