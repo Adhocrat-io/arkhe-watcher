@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkhe\Watcher\Livewire\Concerns;
 
 use Arkhe\Watcher\Models\WatcherEntry;
+use Arkhe\Watcher\Support\EntryMarkdown;
 use Arkhe\Watcher\Support\EntryType;
 use Arkhe\Watcher\Watch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -101,6 +102,21 @@ abstract class WatcherPage extends Component
     {
         $this->selectedUuid = $uuid;
         $this->showDetailModal = true;
+    }
+
+    /**
+     * Renvoie le markdown de l'entry actuellement sélectionnée. Appelé via
+     * `$wire.currentEntryMarkdown()` côté front au moment du clic sur le
+     * bouton « Copier en markdown ». On ne pré-rend pas le payload dans le
+     * DOM parce que `<flux:modal>` agit comme un portail Flux que le morph
+     * Livewire ne met pas à jour à chaque changement d'entry — il faut
+     * tirer la valeur fraîche depuis le server.
+     */
+    public function currentEntryMarkdown(): string
+    {
+        return Watch::withoutRecording(
+            fn (): string => EntryMarkdown::forEntry($this->selectedEntry())
+        );
     }
 
     public function closeDetail(): void

@@ -113,26 +113,21 @@
                 </div>
 
                 {{--
-                    Le payload markdown est stocké sur l'attribut `data-payload`
-                    du wrapper. Quand l'utilisateur clique « Copier », Alpine
-                    lit `$el.closest(...).dataset.payload` au moment du clic
-                    — donc la valeur RENDUE PAR LE DERNIER MORPH Livewire,
-                    pas une valeur figée à l'init.
-
-                    Pourquoi cette gymnastique : `x-data="{ payload: @js(...) }"`
-                    n'est évalué qu'au mount Alpine. Quand Livewire morph
-                    le DOM pour afficher une autre entry, le composant Alpine
-                    persiste (le wrapper n'est pas dans un `@foreach`, donc
-                    `wire:key` n'a aucun effet ici). Résultat : la première
-                    valeur de `payload` collait à toutes les entries vues
-                    ensuite. La lecture via `dataset` contourne le problème
-                    en allant chercher la donnée fraîche dans le DOM courant.
+                    Le payload markdown est pull-é depuis Livewire au moment
+                    du clic via `$wire.currentEntryMarkdown()` — pas pré-rendu
+                    dans le DOM. `<flux:modal>` agit comme un portail Flux UI
+                    que le morph Livewire ne met pas à jour quand l'entry
+                    change (le composant Alpine persiste, et la valeur d'un
+                    attribut `data-*` rendu côté Blade reste figée).
+                    En allant chercher la valeur via une RPC Livewire à
+                    chaque clic, on est sûr d'avoir le markdown de l'entry
+                    courante côté server, peu importe l'état du DOM.
                 --}}
                 <div
                     x-data="{
                         copied: false,
-                        copy() {
-                            const payload = this.$root.dataset.payload;
+                        async copy() {
+                            const payload = await this.$wire.currentEntryMarkdown();
                             if (! navigator.clipboard) {
                                 const ta = document.createElement('textarea');
                                 ta.value = payload;
@@ -144,13 +139,11 @@
                                 setTimeout(() => this.copied = false, 2000);
                                 return;
                             }
-                            navigator.clipboard.writeText(payload).then(() => {
-                                this.copied = true;
-                                setTimeout(() => this.copied = false, 2000);
-                            });
+                            await navigator.clipboard.writeText(payload);
+                            this.copied = true;
+                            setTimeout(() => this.copied = false, 2000);
                         }
                     }"
-                    data-payload="{{ $watcherMarkdownPayload }}"
                 >
                     <flux:button
                         size="xs"
