@@ -37,7 +37,13 @@ return [
         'none'              => 'Nothing to report.',
     ],
 
-    'requests'   => ['title' => 'HTTP requests'],
+    'requests'   => [
+        'title' => 'HTTP requests',
+        'slow_only' => 'Slow only (≥ :threshold ms)',
+        'slow_filter_active' => 'Slow requests filter active',
+        'slow_filter_hint' => 'Only requests whose duration exceeded :threshold ms are shown (threshold from `watcher.slow.request`).',
+        'slow_reason' => 'Slow: :duration ms (threshold :threshold ms).',
+    ],
     'queries'    => ['title' => 'Database queries', 'slow_only' => 'Slow only'],
     'jobs'       => ['title' => 'Jobs', 'failed_only' => 'Failed only'],
     'commands'   => ['title' => 'Commands'],

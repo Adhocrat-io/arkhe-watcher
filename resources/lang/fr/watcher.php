@@ -37,7 +37,13 @@ return [
         'none'              => 'Rien à signaler.',
     ],
 
-    'requests'   => ['title' => 'Requêtes HTTP'],
+    'requests'   => [
+        'title' => 'Requêtes HTTP',
+        'slow_only' => 'Lentes uniquement (≥ :threshold ms)',
+        'slow_filter_active' => 'Filtre « Requêtes lentes » actif',
+        'slow_filter_hint' => 'Seules les requêtes dont la durée a dépassé :threshold ms sont affichées (seuil défini par `watcher.slow.request`).',
+        'slow_reason' => 'Lente : :duration ms (seuil :threshold ms).',
+    ],
     'queries'    => ['title' => 'Requêtes SQL', 'slow_only' => 'Lentes uniquement'],
     'jobs'       => ['title' => 'Jobs', 'failed_only' => 'Échoués uniquement'],
     'commands'   => ['title' => 'Commandes'],

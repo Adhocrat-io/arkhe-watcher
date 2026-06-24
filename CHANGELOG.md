@@ -8,12 +8,29 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `LogWatcher` now captures a cleaned stack trace for log levels
+  `warning` / `error` / `critical` / `alert` / `emergency`. Frames in
+  `Arkhe\Watcher\`, `Illuminate\Log\`, `Illuminate\Events\` and
+  `Illuminate\Translation\` are stripped so the first frame in the trace is
+  the application call site. The trace lands in `content.trace` and is
+  serialized as a `text` code fence by the « Copy as markdown » button
+  (`partials/detail.blade.php`) — gives the IA full context on where the
+  log fired.
+- `Requests` page: new `slow` query param (`#[Url]`) filtering on
+  `content->slow = true`. When active, a `flux:callout` explains the filter,
+  the slow row badge gets a tooltip with the duration vs threshold reason,
+  and the « Slow requests » card on the Overview page links straight to
+  `requests?slow=1` instead of the unfiltered list.
+- `partials/period.blade.php`: the time-range selector now persists in
+  `localStorage` (`arkhe-watcher.period`) so the choice carries across
+  page navigations. The URL query string (`?period=`) still wins when
+  present, keeping shared links explicit.
 - N+1 detector: `detectors.n_plus_one.ignore_patterns` configuration. Glob
   fingerprints (e.g. `*from \`cache\`*`) listed here are skipped even above the
   threshold — defaults include Laravel infrastructure (cache database driver,
   sessions, jobs) and Spatie Permission caches (`permissions`, `roles`,
   `model_has_*`), which produce noise N+1s, not real applicative bugs.
-- Detail flyout (`partials/detail.blade.php`): new « Copy as markdown »
+- Detail flyout (`partials/detail.blade.php`): « Copy as markdown »
   button. Serializes the whole entry (metadata + every content field, with
   stack traces formatted as code fences) to the clipboard via
   `navigator.clipboard` — designed so the user can paste a complete problem

@@ -2,12 +2,28 @@
 
     @include('arkhe-watcher::partials.header', ['title' => __('arkhe-watcher::watcher.requests.title')])
 
-    <flux:input
-        wire:model.live.debounce.300ms="search"
-        icon="magnifying-glass"
-        placeholder="{{ __('arkhe-watcher::watcher.search') }}"
-        class="max-w-md"
-    />
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <flux:input
+            wire:model.live.debounce.300ms="search"
+            icon="magnifying-glass"
+            placeholder="{{ __('arkhe-watcher::watcher.search') }}"
+            class="max-w-md"
+        />
+
+        <flux:checkbox
+            wire:model.live="slowOnly"
+            :label="__('arkhe-watcher::watcher.requests.slow_only', ['threshold' => (int) config('watcher.slow.request', 1000)])"
+        />
+    </div>
+
+    @if($slowOnly)
+        <flux:callout variant="warning" icon="bolt">
+            <flux:callout.heading>{{ __('arkhe-watcher::watcher.requests.slow_filter_active') }}</flux:callout.heading>
+            <flux:callout.text>
+                {{ __('arkhe-watcher::watcher.requests.slow_filter_hint', ['threshold' => (int) config('watcher.slow.request', 1000)]) }}
+            </flux:callout.text>
+        </flux:callout>
+    @endif
 
     <flux:table :paginate="$entries">
         <flux:table.columns>
@@ -32,7 +48,16 @@
                         <flux:badge size="sm" :color="$status >= 500 ? 'red' : ($status >= 400 ? 'amber' : 'green')">{{ $status }}</flux:badge>
                     </flux:table.cell>
                     <flux:table.cell align="end" class="font-mono {{ $entry->data('slow') ? 'text-amber-600 dark:text-amber-400' : '' }}">
-                        {{ $entry->data('duration') }} ms
+                        @if($entry->data('slow'))
+                            <span title="{{ __('arkhe-watcher::watcher.requests.slow_reason', [
+                                'duration' => (int) $entry->data('duration'),
+                                'threshold' => (int) config('watcher.slow.request', 1000),
+                            ]) }}">
+                                {{ $entry->data('duration') }} ms ⚠
+                            </span>
+                        @else
+                            {{ $entry->data('duration') }} ms
+                        @endif
                     </flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:button size="sm" variant="ghost" icon="eye" wire:click.stop="showDetail('{{ $entry->uuid }}')" />

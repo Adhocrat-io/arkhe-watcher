@@ -3,19 +3,19 @@
     @include('arkhe-watcher::partials.header', ['title' => __('arkhe-watcher::watcher.overview.title')])
 
     @php($cards = [
-        ['label' => __('arkhe-watcher::watcher.overview.requests'),     'value' => $stats['requests'],     'route' => 'arkhe.watcher.requests',   'tone' => 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.slow_requests'),'value' => $stats['slow'],         'route' => 'arkhe.watcher.requests',   'tone' => $stats['slow'] ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.avg_response'), 'value' => $stats['avg_ms'].' ms', 'route' => 'arkhe.watcher.requests',   'tone' => 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.exceptions'),   'value' => $stats['exceptions'],   'route' => 'arkhe.watcher.exceptions', 'tone' => $stats['exceptions'] ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.slow_queries'), 'value' => $stats['slow_queries'], 'route' => 'arkhe.watcher.queries',    'tone' => $stats['slow_queries'] ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.failed_jobs'),  'value' => $stats['failed_jobs'],  'route' => 'arkhe.watcher.jobs',       'tone' => $stats['failed_jobs'] ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.logs'),         'value' => $stats['logs'],         'route' => 'arkhe.watcher.logs',       'tone' => 'text-zinc-900 dark:text-zinc-100'],
-        ['label' => __('arkhe-watcher::watcher.overview.mail'),         'value' => $stats['mail'],         'route' => 'arkhe.watcher.mail',       'tone' => 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.requests'),     'value' => $stats['requests'],     'href' => route('arkhe.watcher.requests'),                   'tone' => 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.slow_requests'),'value' => $stats['slow'],         'href' => route('arkhe.watcher.requests', ['slow' => 1]),    'tone' => $stats['slow'] ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.avg_response'), 'value' => $stats['avg_ms'].' ms', 'href' => route('arkhe.watcher.requests'),                   'tone' => 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.exceptions'),   'value' => $stats['exceptions'],   'href' => route('arkhe.watcher.exceptions'),                 'tone' => $stats['exceptions'] ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.slow_queries'), 'value' => $stats['slow_queries'], 'href' => route('arkhe.watcher.queries'),                    'tone' => $stats['slow_queries'] ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.failed_jobs'),  'value' => $stats['failed_jobs'],  'href' => route('arkhe.watcher.jobs'),                       'tone' => $stats['failed_jobs'] ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.logs'),         'value' => $stats['logs'],         'href' => route('arkhe.watcher.logs'),                       'tone' => 'text-zinc-900 dark:text-zinc-100'],
+        ['label' => __('arkhe-watcher::watcher.overview.mail'),         'value' => $stats['mail'],         'href' => route('arkhe.watcher.mail'),                       'tone' => 'text-zinc-900 dark:text-zinc-100'],
     ])
 
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
         @foreach($cards as $card)
-            <a href="{{ route($card['route']) }}" wire:navigate
+            <a href="{{ $card['href'] }}" wire:navigate
                class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700">
                 <div class="text-sm text-zinc-500">{{ $card['label'] }}</div>
                 <div class="mt-2 text-3xl font-semibold {{ $card['tone'] }}">{{ $card['value'] }}</div>
