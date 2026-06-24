@@ -8,6 +8,31 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `RequestWatcher` now timestamps three lifecycle markers on every HTTP
+  request (`watcher_start` from the middleware, `watcher_route_matched`
+  from `RouteMatched`, `watcher_handled` from `RequestHandled`) and
+  exposes them in the entry payload as `timing.{bootstrap_ms,
+  handling_ms, post_resp_ms}`. A request flagged "slow" with most of
+  the time in `bootstrap` is a cold start; in `handling` it's
+  controller/view; in `post_resp` it's a write-heavy terminate.
+- Detail flyout for `request` entries: new « Queries » section that
+  fetches every `query` entry sharing the same `batch_id`, renders
+  each one with duration / slow badge / connection / normalized SQL,
+  and includes them in the « Copy as markdown » payload. Gives the
+  external IA the SQL profile of the request without leaving the
+  flyout.
+- Detail modal: `wire:key` anchored on entry uuid so Alpine rebuilds
+  its state when the user opens another entry — fixes a bug where the
+  « Copy as markdown » button copied the previously viewed entry.
+
+### Fixed
+
+- Detail blade no longer uses the inline `@php(...)` directive (removed
+  from Blade in Laravel 10+) — switched to the `@php ... @endphp` block
+  syntax so the partial compiles on Laravel 13.
+
+### Added (previous unreleased)
+
 - `LogWatcher` now captures a cleaned stack trace for log levels
   `warning` / `error` / `critical` / `alert` / `emergency`. Frames in
   `Arkhe\Watcher\`, `Illuminate\Log\`, `Illuminate\Events\` and

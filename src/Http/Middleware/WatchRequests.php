@@ -33,10 +33,14 @@ class WatchRequests
             return;
         }
 
-        $start = (float) $request->attributes->get('watcher_start', microtime(true));
-        $duration = round((microtime(true) - $start) * 1000, 2);
+        $now = microtime(true);
+        $start = (float) $request->attributes->get('watcher_start', $now);
+        $routeMatched = (float) $request->attributes->get('watcher_route_matched', $start);
+        $handled = (float) $request->attributes->get('watcher_handled', $now);
 
-        Watch::record(IncomingEntry::make(EntryType::Request, [
+        $duration = round(($now - $start) * 1000, 2);
+
+        $payload = [
             'method'      => $request->getMethod(),
             'uri'         => '/'.ltrim($request->path(), '/'),
             'route'       => $request->route()?->getName(),
@@ -47,7 +51,19 @@ class WatchRequests
             'ip'          => $request->ip(),
             'user_id'     => $request->user()?->getAuthIdentifier(),
             'memory'      => round(memory_get_peak_usage(true) / 1024 / 1024, 2),
-        ]));
+        ];
+
+        // Cycle de vie : segments bootstrap / handling / post_resp en ms.
+        // Quand `RouteMatched` / `RequestHandled` n'ont pas fired (ex. 404
+        // pré-routing, abort très tôt) on garde le total dans `bootstrap`
+        // pour ne pas perdre l'info.
+        $payload['timing'] = [
+            'bootstrap_ms' => round(($routeMatched - $start) * 1000, 2),
+            'handling_ms' => round(($handled - $routeMatched) * 1000, 2),
+            'post_resp_ms' => round(($now - $handled) * 1000, 2),
+        ];
+
+        Watch::record(IncomingEntry::make(EntryType::Request, $payload));
     }
 
     private function ignored(Request $request): bool

@@ -5,8 +5,26 @@
     (metadata + every content field, including stack traces formatted as code
     fences) to the clipboard — designed so the user can paste a complete
     problem report into an external AI for analysis / fix suggestions.
+
+    For `request` entries, an additional « Queries » section lists every SQL
+    query captured during the same lifecycle (matched by `batch_id`) with its
+    duration. The markdown payload includes them too so the AI sees the SQL
+    profile alongside the request timing.
 --}}
 @php
+    // Queries corrélées par batch_id pour les requests — donne le profil SQL
+    // complet de la requête. Pas pertinent pour les autres types d'entry.
+    $watcherRelatedQueries = collect();
+    if ($entry !== null && $entry->type === 'request' && $entry->batch_id !== null) {
+        $watcherRelatedQueries = \Arkhe\Watcher\Watch::withoutRecording(
+            fn () => \Arkhe\Watcher\Models\WatcherEntry::query()
+                ->where('batch_id', $entry->batch_id)
+                ->ofType(\Arkhe\Watcher\Support\EntryType::Query)
+                ->orderBy('id')
+                ->get()
+        );
+    }
+
     $watcherMarkdownLines = collect([
         '# '.__('arkhe-watcher::watcher.detail.title'),
         '',
@@ -52,6 +70,25 @@
             }
             $watcherMarkdownLines->push('');
         }
+    }
+
+    if ($watcherRelatedQueries->isNotEmpty()) {
+        $watcherTotalQueryMs = round((float) $watcherRelatedQueries->sum(fn ($q) => (float) ($q->content['time'] ?? 0)), 2);
+        $watcherMarkdownLines->push('## '.__('arkhe-watcher::watcher.detail.queries_heading', [
+            'count' => $watcherRelatedQueries->count(),
+            'total' => $watcherTotalQueryMs,
+        ]));
+        $watcherMarkdownLines->push('');
+        foreach ($watcherRelatedQueries as $watcherQuery) {
+            $watcherQueryTime = (float) ($watcherQuery->content['time'] ?? 0);
+            $watcherQuerySlow = ! empty($watcherQuery->content['slow']);
+            $watcherQuerySql = (string) ($watcherQuery->content['normalized'] ?? $watcherQuery->content['sql'] ?? '?');
+            $watcherMarkdownLines->push('- **'.$watcherQueryTime.' ms**'.($watcherQuerySlow ? ' ⚠' : '').' on `'.($watcherQuery->content['connection'] ?? 'default').'`');
+            $watcherMarkdownLines->push('  ```sql');
+            $watcherMarkdownLines->push('  '.$watcherQuerySql);
+            $watcherMarkdownLines->push('  ```');
+        }
+        $watcherMarkdownLines->push('');
     }
 
     $watcherMarkdownPayload = $watcherMarkdownLines->implode("\n");
@@ -128,7 +165,9 @@
 
             <dl class="grid grid-cols-1 gap-3">
                 @foreach($entry->content as $key => $value)
-                    @php($label = __('arkhe-watcher::watcher.field.'.$key))
+                    @php
+                        $label = __('arkhe-watcher::watcher.field.'.$key);
+                    @endphp
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-zinc-400">
                             {{ \Illuminate\Support\Str::startsWith($label, 'arkhe-watcher::') ? \Illuminate\Support\Str::headline($key) : $label }}
@@ -147,6 +186,41 @@
                     </div>
                 @endforeach
             </dl>
+
+            @if($watcherRelatedQueries->isNotEmpty())
+                @php
+                    $watcherTotalMs = round((float) $watcherRelatedQueries->sum(fn ($q) => (float) ($q->content['time'] ?? 0)), 2);
+                @endphp
+                <flux:separator />
+                <div>
+                    <flux:heading size="sm" class="mb-2">
+                        {{ __('arkhe-watcher::watcher.detail.queries_heading', [
+                            'count' => $watcherRelatedQueries->count(),
+                            'total' => $watcherTotalMs,
+                        ]) }}
+                    </flux:heading>
+
+                    <ul class="space-y-2">
+                        @foreach($watcherRelatedQueries as $watcherQuery)
+                            @php
+                                $watcherQueryTime = (float) ($watcherQuery->content['time'] ?? 0);
+                                $watcherQuerySlow = ! empty($watcherQuery->content['slow']);
+                                $watcherQuerySql = (string) ($watcherQuery->content['normalized'] ?? $watcherQuery->content['sql'] ?? '?');
+                            @endphp
+                            <li class="rounded-md border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <flux:badge size="sm" :color="$watcherQuerySlow ? 'amber' : 'zinc'">
+                                        {{ $watcherQueryTime }} ms
+                                        @if($watcherQuerySlow) ⚠ @endif
+                                    </flux:badge>
+                                    <span class="text-zinc-400">{{ $watcherQuery->content['connection'] ?? 'default' }}</span>
+                                </div>
+                                <pre class="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-snug">{{ $watcherQuerySql }}</pre>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
     @endif
 </flux:modal>

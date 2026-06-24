@@ -73,10 +73,11 @@ return [
     ],
 
     'detail' => [
-        'title'     => 'Entry detail',
-        'copy'      => 'Copy as markdown',
-        'copy_done' => 'Copied!',
-        'copy_hint' => 'Copy the entry as markdown (for pasting into an external AI).',
+        'title'          => 'Entry detail',
+        'copy'           => 'Copy as markdown',
+        'copy_done'      => 'Copied!',
+        'copy_hint'      => 'Copy the entry as markdown (for pasting into an external AI).',
+        'queries_heading' => 'Queries during this request (:count · :total ms cumulated)',
     ],
 
     'settings' => [
