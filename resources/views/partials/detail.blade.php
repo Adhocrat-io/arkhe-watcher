@@ -102,7 +102,17 @@
     class="w-full max-w-3xl"
 >
     @if($entry)
-        <div class="space-y-4">
+        {{--
+            `wire:key` ancré sur l'UUID pour forcer Livewire à REMPLACER ce
+            sous-arbre quand on ouvre une autre entry, plutôt que de le
+            morpher en place. Sans ça, le portail Flux du `<flux:modal>`
+            préserve le DOM précédent — l'utilisateur clique sur une autre
+            ligne du tableau, `$wire.selectedUuid` change côté server, mais
+            le contenu visible de la modale reste figé sur la 1re entry.
+            Le morph diff Livewire 4 reconnaît `wire:key` même hors
+            `@foreach` et utilise la clé pour décider replace vs morph.
+        --}}
+        <div wire:key="watcher-detail-content-{{ $entry->uuid }}" class="space-y-4">
             <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <flux:icon
