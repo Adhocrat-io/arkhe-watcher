@@ -113,22 +113,29 @@
                 </div>
 
                 {{--
-                    `wire:key` ancré sur l'UUID de l'entry pour que Livewire
-                    démolisse et reconstruise le composant Alpine dès qu'on
-                    ouvre une autre entry. Sans ça, Alpine garde le `payload`
-                    de la première entry vue (l'expression `x-data` n'est
-                    évaluée qu'au mount) et le bouton « Copier » copie la
-                    mauvaise entrée.
+                    Le payload markdown est stocké sur l'attribut `data-payload`
+                    du wrapper. Quand l'utilisateur clique « Copier », Alpine
+                    lit `$el.closest(...).dataset.payload` au moment du clic
+                    — donc la valeur RENDUE PAR LE DERNIER MORPH Livewire,
+                    pas une valeur figée à l'init.
+
+                    Pourquoi cette gymnastique : `x-data="{ payload: @js(...) }"`
+                    n'est évalué qu'au mount Alpine. Quand Livewire morph
+                    le DOM pour afficher une autre entry, le composant Alpine
+                    persiste (le wrapper n'est pas dans un `@foreach`, donc
+                    `wire:key` n'a aucun effet ici). Résultat : la première
+                    valeur de `payload` collait à toutes les entries vues
+                    ensuite. La lecture via `dataset` contourne le problème
+                    en allant chercher la donnée fraîche dans le DOM courant.
                 --}}
                 <div
-                    wire:key="watcher-detail-md-{{ $entry->uuid }}"
                     x-data="{
-                        payload: @js($watcherMarkdownPayload),
                         copied: false,
                         copy() {
+                            const payload = this.$root.dataset.payload;
                             if (! navigator.clipboard) {
                                 const ta = document.createElement('textarea');
-                                ta.value = this.payload;
+                                ta.value = payload;
                                 document.body.appendChild(ta);
                                 ta.select();
                                 document.execCommand('copy');
@@ -137,12 +144,13 @@
                                 setTimeout(() => this.copied = false, 2000);
                                 return;
                             }
-                            navigator.clipboard.writeText(this.payload).then(() => {
+                            navigator.clipboard.writeText(payload).then(() => {
                                 this.copied = true;
                                 setTimeout(() => this.copied = false, 2000);
                             });
                         }
                     }"
+                    data-payload="{{ $watcherMarkdownPayload }}"
                 >
                     <flux:button
                         size="xs"
