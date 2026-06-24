@@ -75,7 +75,16 @@
                     <flux:heading size="lg">{{ __('arkhe-watcher::watcher.detail.title') }}</flux:heading>
                 </div>
 
+                {{--
+                    `wire:key` ancré sur l'UUID de l'entry pour que Livewire
+                    démolisse et reconstruise le composant Alpine dès qu'on
+                    ouvre une autre entry. Sans ça, Alpine garde le `payload`
+                    de la première entry vue (l'expression `x-data` n'est
+                    évaluée qu'au mount) et le bouton « Copier » copie la
+                    mauvaise entrée.
+                --}}
                 <div
+                    wire:key="watcher-detail-md-{{ $entry->uuid }}"
                     x-data="{
                         payload: @js($watcherMarkdownPayload),
                         copied: false,
