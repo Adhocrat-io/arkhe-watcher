@@ -96,6 +96,7 @@
 
 <flux:modal
     wire:model="showDetailModal"
+    wire:key="watcher-detail-modal-{{ $entry?->uuid ?? 'none' }}"
     name="watcher-detail"
     variant="flyout"
     position="right"
