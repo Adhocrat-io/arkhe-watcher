@@ -168,26 +168,51 @@ class ArkheWatcherServiceProvider extends PackageServiceProvider
             can: $canWatch,
         );
 
+        // Chaque entrée : [menu key, icon, route name, EntryType value de la
+        // page détail à matcher pour rester actif quand on est sur
+        // `arkhe.watcher.entry.show` avec une entry de ce type].
         $pages = [
-            ['overview',   'chart-bar',                  'index'],
-            ['requests',   'globe-alt',                  'requests'],
-            ['exceptions', 'bug-ant',                    'exceptions'],
-            ['queries',    'circle-stack',               'queries'],
-            ['issues',     'exclamation-triangle',       'issues'],
-            ['jobs',       'queue-list',                 'jobs'],
-            ['commands',   'command-line',               'commands'],
-            ['schedule',   'clock',                      'schedule'],
-            ['logs',       'document-text',              'logs'],
-            ['mail',       'envelope',                   'mail'],
+            ['overview',   'chart-bar',                  'index',      null],
+            ['requests',   'globe-alt',                  'requests',   'request'],
+            ['exceptions', 'bug-ant',                    'exceptions', 'exception'],
+            ['queries',    'circle-stack',               'queries',    'query'],
+            ['issues',     'exclamation-triangle',       'issues',     'issue'],
+            ['jobs',       'queue-list',                 'jobs',       'job'],
+            ['commands',   'command-line',               'commands',   'command'],
+            ['schedule',   'clock',                      'schedule',   'schedule'],
+            ['logs',       'document-text',              'logs',       'log'],
+            ['mail',       'envelope',                   'mail',       'mail'],
         ];
 
-        foreach ($pages as $i => [$key, $icon, $route]) {
+        foreach ($pages as $i => [$key, $icon, $route, $entryType]) {
             $section->item(
                 key: $key,
                 label: static fn (): string => __("arkhe-watcher::watcher.{$key}.title"),
                 icon: $icon,
                 route: "arkhe.watcher.{$route}",
-                active: "arkhe.watcher.{$route}",
+                // L'item reste actif :
+                //   - sur sa route propre (la liste)
+                //   - sur la page détail `entry.show` SI le type de l'entry
+                //     correspond à ce listing (la liste exceptions reste
+                //     surlignée quand on consulte le détail d'une exception)
+                // Sans ça, le sidebar collapsait dès qu'on cliquait sur une
+                // row pour ouvrir le détail dédié.
+                active: static function () use ($route, $entryType): bool {
+                    if (request()->routeIs("arkhe.watcher.{$route}")) {
+                        return true;
+                    }
+                    if ($entryType === null || ! request()->routeIs('arkhe.watcher.entry.show')) {
+                        return false;
+                    }
+                    $uuid = (string) request()->route('uuid');
+
+                    return $uuid !== '' && \Arkhe\Watcher\Watch::withoutRecording(
+                        static fn (): bool => \Arkhe\Watcher\Models\WatcherEntry::query()
+                            ->where('uuid', $uuid)
+                            ->where('type', $entryType)
+                            ->exists()
+                    );
+                },
                 priority: ($i + 1) * 10,
             );
         }
